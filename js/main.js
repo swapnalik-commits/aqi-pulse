@@ -93,6 +93,7 @@ function showChartPlaceholder(kind, text) {
   placeholder.textContent = text;
   chartBox.appendChild(placeholder);
   fillAqiTable([]);
+  if (typeof showComparePlaceholders === "function") showComparePlaceholders(kind, text);
 }
 
 function setSkyState(kind, title) {
@@ -110,13 +111,13 @@ function showPlace() {
   resetFeeds();
   showFires(placeSelect.value, placeName);
   loadWind(placeSelect.value, placeName);
+  if (typeof loadWindRose === "function") loadWindRose(placeSelect.value, placeName);
   loadAirQuality(placeSelect.value, placeName);
   updateStory();
 }
 
-// Get hourly US AQI from Open-Meteo (free, no API key).
+// Load selected-city AQI for the sky band, plus all-city series for comparison plots.
 async function loadAirQuality(coords, placeName) {
-  const [lat, lon] = coords.split(",");
   const thisRequest = ++requestCount;
 
   setStatus(chartStatus, "loading", "Loading air quality…");
@@ -131,29 +132,20 @@ async function loadAirQuality(coords, placeName) {
   airReady = false;
   updateStory();
 
-  const url = "https://air-quality-api.open-meteo.com/v1/air-quality" +
-    "?latitude=" + lat + "&longitude=" + lon +
-    "&hourly=us_aqi&past_days=1&forecast_days=1" +
-    "&timezone=auto&timeformat=unixtime";
-
   try {
-    // give up after 10 seconds instead of showing "Loading…" forever
-    const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    const data = await response.json();
+    if (typeof loadAllCityAir === "function") {
+      await loadAllCityAir(placeName);
+    }
     if (thisRequest !== requestCount) return;
 
-    // The API also sends forecast hours, so keep past hours only (last 24).
-    const nowSeconds = Date.now() / 1000;
-    const offset = data.utc_offset_seconds;
-    const points = data.hourly.time
-      .map((t, i) => ({ t, aqi: data.hourly.us_aqi[i] }))
-      .filter(p => p.t <= nowSeconds && p.aqi !== null)
-      .slice(-24)
-      // Convert to the place's local time.
-      .map(p => ({ time: new Date((p.t + offset) * 1000), aqi: p.aqi }));
+    // Sky band / trend / table always use the last 24 hours for the selected city.
+    const dayPoints = (typeof dayCityHourly !== "undefined" && dayCityHourly[placeName])
+      ? dayCityHourly[placeName].slice(-24)
+      : (typeof dayCitySeries !== "undefined" && dayCitySeries[placeName])
+        ? dayCitySeries[placeName]
+        : [];
 
-    if (points.length < 2) {
+    if (!dayPoints || dayPoints.length < 2) {
       setStatus(chartStatus, "empty", "No air-quality data right now.");
       setSkyState("empty", "No air-quality data for " + placeName + " right now.");
       showChartPlaceholder("empty", "No air-quality data to chart.");
@@ -166,12 +158,26 @@ async function loadAirQuality(coords, placeName) {
     chartStatus.hidden = true;
     chartStatus.classList.remove("is-loading", "is-empty", "is-error", "is-ok");
     skyBand.classList.remove("is-loading", "is-empty", "is-error");
-    currentTrend = trendFor(points);
-    lastPoints = points;
+    currentTrend = trendFor(dayPoints);
+    lastPoints = dayPoints;
     airReady = true;
-    drawChart(points, currentTrend);
+
+    const drewMulti = typeof drawMultiCityLine === "function" && drawMultiCityLine(placeName);
+    if (!drewMulti) drawChart(dayPoints, currentTrend);
+
+    const rangeLabel = (typeof RANGE_META !== "undefined" && typeof lineRange !== "undefined")
+      ? RANGE_META[lineRange].label
+      : "Last 24 hours";
+    setStatus(
+      chartStatus,
+      "ok",
+      rangeLabel + " · comparing Los Angeles, Denver, and Seattle. " +
+        placeName + " is emphasized."
+    );
+    chartStatus.hidden = false;
     showTrend();
-    showNow(points[points.length - 1], placeName);
+    showNow(dayPoints[dayPoints.length - 1], placeName);
+    fillAqiTable(dayPoints);
     updateStory();
     noteFeed("air", "ok");
   } catch (error) {
@@ -390,10 +396,19 @@ let resizeTimer = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    if (lastPoints) drawChart(lastPoints, currentTrend);
+    if (typeof redrawExtraPlots === "function") {
+      redrawExtraPlots(lastPlaceName);
+    } else if (lastPoints) {
+      drawChart(lastPoints, currentTrend);
+    }
   }, 150);
 });
 
 placeSelect.addEventListener("change", showPlace);
-if (refreshBtn) refreshBtn.addEventListener("click", showPlace);
+if (refreshBtn) {
+  refreshBtn.addEventListener("click", () => {
+    if (typeof clearCityAirCache === "function") clearCityAirCache();
+    showPlace();
+  });
+}
 showPlace();

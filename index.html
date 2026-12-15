@@ -17,12 +17,6 @@
       <p class="tagline">Wildfire smoke, wind, and air quality in one view</p>
     </div>
     <div class="place-picker">
-      <label for="place">Place</label>
-      <select id="place">
-        <option value="34.05,-118.24">Los Angeles</option>
-        <option value="39.74,-104.99">Denver</option>
-        <option value="47.61,-122.33">Seattle</option>
-      </select>
       <button type="button" id="refresh" class="refresh-btn">Refresh</button>
     </div>
   </header>
@@ -42,13 +36,25 @@
     <div class="panels">
       <section id="map" class="panel">
         <h2>Fires and wind</h2>
-        <p class="note">Fire dots cover about the last 5 days. The arrow is the wind this hour. The pale wedge is upwind.</p>
+        <div class="panel-controls">
+          <label class="control-label" for="place">City</label>
+          <select id="place">
+            <option value="34.05,-118.24">Los Angeles</option>
+            <option value="39.74,-104.99">Denver</option>
+            <option value="47.61,-122.33">Seattle</option>
+          </select>
+        </div>
         <p id="fire-status" class="status-msg is-loading" role="status" aria-live="polite">Loading fires…</p>
-        <div id="fire-map" role="application" aria-label="Map of recent NASA FIRMS fire detections, the 275 kilometre search area, and the upwind wedge"></div>
+        <div class="map-filters" role="group" aria-label="Map filters">
+          <button type="button" class="filter-btn is-active" data-fire-filter="all">All fires</button>
+          <button type="button" class="filter-btn" data-fire-filter="upwind">Upwind only</button>
+          <button type="button" class="filter-btn" data-fire-filter="fresh">Newer than 24 h</button>
+        </div>
+        <div id="fire-map" role="application" aria-label="Map of recent NASA FIRMS fire detections with proportional symbols, search area, and upwind wedge"></div>
         <ul class="legend" aria-label="Map legend">
           <li><span class="legend-upwind" aria-hidden="true"></span>Upwind fire (smoke could blow toward the place)</li>
           <li><span class="legend-fire" aria-hidden="true"></span><span id="legend-fire-label">Other fire in the last 5 days</span></li>
-          <li id="legend-age"><span id="legend-age-label">Fainter dots are older</span></li>
+          <li id="legend-age"><span id="legend-age-label">Larger dots are newer; fainter dots are older</span></li>
           <li><span class="legend-place" aria-hidden="true"></span>Selected place</li>
           <li><svg class="legend-wind" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 22 12 17 2 22Z"/></svg>Wind arrow points where the wind is blowing</li>
           <li><span class="legend-radius" aria-hidden="true"></span>About 275 km search area</li>
@@ -56,14 +62,59 @@
       </section>
 
       <section id="chart" class="panel">
-        <h2>Air quality, last 24 hours</h2>
-        <p class="note">Times are the place's local time. The trend label uses only the last 1 hour.</p>
+        <h2>Air quality across cities</h2>
+        <div class="range-filters" role="group" aria-label="Line chart time range">
+          <button type="button" class="filter-btn is-active" data-line-range="day">Last 24 hours</button>
+          <button type="button" class="filter-btn" data-line-range="month">Last month</button>
+          <button type="button" class="filter-btn" data-line-range="year">Last year</button>
+        </div>
         <p id="chart-status" class="status-msg is-loading" role="status" aria-live="polite">Loading air quality…</p>
         <div id="aqi-chart" aria-live="polite"></div>
         <ul class="legend" id="aqi-legend" aria-label="US AQI levels"></ul>
         <div class="aqi-table-wrap">
           <table id="aqi-table"></table>
         </div>
+      </section>
+    </div>
+
+    <div class="panels panels-secondary">
+      <section id="heatmap-panel" class="panel">
+        <h2>AQI heatmap</h2>
+        <div class="range-filters" role="group" aria-label="Heatmap time range">
+          <button type="button" class="filter-btn is-active" data-heat-range="day">Last 24 hours</button>
+          <button type="button" class="filter-btn" data-heat-range="month">Last month</button>
+          <button type="button" class="filter-btn" data-heat-range="year">Last year</button>
+        </div>
+        <p id="heatmap-status" class="status-msg is-loading" role="status" aria-live="polite">Loading air quality…</p>
+        <div id="aqi-heatmap" aria-live="polite"></div>
+      </section>
+
+      <section id="wind-rose-panel" class="panel">
+        <h2>Wind rose</h2>
+        <div class="range-filters" role="group" aria-label="Wind rose time range">
+          <button type="button" class="filter-btn is-active" data-rose-range="day">Last 24 hours</button>
+          <button type="button" class="filter-btn" data-rose-range="month">Last month</button>
+          <button type="button" class="filter-btn" data-rose-range="year">Last year</button>
+        </div>
+        <p id="wind-rose-status" class="status-msg is-loading" role="status" aria-live="polite">Loading wind…</p>
+        <div id="wind-rose" aria-live="polite"></div>
+        <button type="button" id="rose-reset" class="filter-btn">Clear pinned direction</button>
+      </section>
+
+      <section id="violin-panel" class="panel">
+        <h2>AQI distribution</h2>
+        <div class="range-filters" role="group" aria-label="Violin time range">
+          <button type="button" class="filter-btn is-active" data-violin-range="day">Last 24 hours</button>
+          <button type="button" class="filter-btn" data-violin-range="month">Last month</button>
+          <button type="button" class="filter-btn" data-violin-range="year">Last year</button>
+        </div>
+        <div class="city-toggles" role="group" aria-label="Cities in the violin plot">
+          <label><input type="checkbox" data-violin-city="Los Angeles" checked> Los Angeles</label>
+          <label><input type="checkbox" data-violin-city="Denver" checked> Denver</label>
+          <label><input type="checkbox" data-violin-city="Seattle" checked> Seattle</label>
+        </div>
+        <p id="violin-status" class="status-msg is-loading" role="status" aria-live="polite">Loading air quality…</p>
+        <div id="aqi-violin" aria-live="polite"></div>
       </section>
     </div>
 
@@ -87,7 +138,9 @@
   <script src="js/geo.js"></script>
   <script src="js/trend.js"></script>
   <script src="js/story.js"></script>
+  <script src="js/interact.js"></script>
   <script src="js/fires.js"></script>
+  <script src="js/extra-plots.js"></script>
   <script src="js/main.js"></script>
   <script src="js/legend.js"></script>
 </body>

@@ -19,8 +19,57 @@ let firesAreDemo = false;
 let selectedPlaceMarker = null;
 let windMarker = null;
 let windReading = { message: "Loading wind…", speed: null, direction: null };
+let mapFireFilter = "all";
+let hoverPopup = null;
 // Shared with the "What changed" story in main.js.
 let latestFireInfo = { placeName: "", count: null, demo: false, error: null, sourcesFailed: 0, sources: 3 };
+
+function firePopupHtml(fire) {
+  const when = new Date(fire.properties.detectedAt).toLocaleString([], {
+    year: "numeric", month: "short", day: "numeric",
+    hour: "numeric", minute: "2-digit", timeZoneName: "short"
+  });
+  const isDemo = Number(fire.properties.demo) === 1;
+  let text = isDemo ? "Sample time (not live): " + when : "Detected " + when;
+  if (!isDemo) {
+    const age = Number(fire.properties.ageHours);
+    text += age < 1 ? " (under 1 hour ago)" : " (" + Math.round(age) + " hours ago)";
+  }
+  if (Number(fire.properties.upwind) === 1) text += ". Roughly upwind.";
+  return text;
+}
+
+function applyFireFilter(mode) {
+  mapFireFilter = mode || "all";
+  document.querySelectorAll("[data-fire-filter]").forEach(btn => {
+    btn.classList.toggle("is-active", btn.getAttribute("data-fire-filter") === mapFireFilter);
+  });
+  if (!mapLoaded || !fireMap.getLayer("fire-dots")) return;
+
+  if (mapFireFilter === "upwind") {
+    fireMap.setFilter("fire-dots", ["==", ["get", "upwind"], 1]);
+  } else if (mapFireFilter === "fresh") {
+    fireMap.setFilter("fire-dots", ["<=", ["coalesce", ["get", "ageHours"], 999], 24]);
+  } else {
+    fireMap.setFilter("fire-dots", null);
+  }
+
+  if (!fireStatus || latestFireInfo.count === null || latestFireInfo.error) return;
+  const features = fireFeatureCollection.features || [];
+  const count = features.filter(feature => {
+    if (mapFireFilter === "upwind") return Number(feature.properties.upwind) === 1;
+    if (mapFireFilter === "fresh") return Number(feature.properties.ageHours) <= 24;
+    return true;
+  }).length;
+  const label = mapFireFilter === "upwind" ? "upwind" :
+    mapFireFilter === "fresh" ? "newer than 24 h" : "all";
+  setStatus(
+    fireStatus,
+    count ? "ok" : "empty",
+    "Showing " + count + " " + label + " detection" + (count === 1 ? "" : "s") +
+      ". Hover a dot for time; click to pin the popup."
+  );
+}
 
 function notifyStory() {
   if (typeof updateStory === "function") updateStory();
@@ -108,11 +157,17 @@ function paintSearchArea() {
 
 function paintFires() {
   const now = Date.now();
+  let newest = now;
+  if (firesAreDemo && rawFires.length) {
+    newest = Math.max.apply(null, rawFires.map(fire => Date.parse(fire.detectedAt) || 0));
+  }
   setFireFeatures(rawFires.map(fire => {
     const upwind = Number.isFinite(windReading.direction) && isUpwind(
       fire.latitude, fire.longitude, selectedPlace.latitude, selectedPlace.longitude, windReading.direction
     );
-    const age = firesAreDemo ? 0 : ageHours(fire.detectedAt, now);
+    const age = firesAreDemo
+      ? Math.max(0, (newest - Date.parse(fire.detectedAt)) / 3600000)
+      : ageHours(fire.detectedAt, now);
     return {
       type: "Feature",
       geometry: { type: "Point", coordinates: [fire.longitude, fire.latitude] },
@@ -125,6 +180,7 @@ function paintFires() {
     };
   }));
   paintSearchArea();
+  applyFireFilter(mapFireFilter);
 }
 
 function updateFireLegend(demo) {
@@ -138,7 +194,7 @@ function updateFireLegend(demo) {
   if (ageLabel) {
     ageLabel.textContent = demo
       ? "Example dots are not timed to today"
-      : "Fainter dots are older";
+      : "Larger dots are newer; fainter dots are older";
   }
 }
 
@@ -174,42 +230,64 @@ fireMap.on("load", () => {
     type: "circle",
     source: "fire-detections",
     paint: {
-      "circle-radius": ["case", ["==", ["get", "upwind"], 1], 8, 5],
+      // Proportional symbols: newer detections are larger (Lecture 22-style spatial encoding).
+      "circle-radius": [
+        "interpolate", ["linear"], ["coalesce", ["get", "ageHours"], 0],
+        0, 11,
+        24, 7,
+        120, 3.5
+      ],
       "circle-color": ["case", ["==", ["get", "upwind"], 1], "#c2410c", "#fdba74"],
       "circle-opacity": [
         "case",
         ["==", ["get", "demo"], 1],
         0.95,
-        ["interpolate", ["linear"], ["coalesce", ["get", "ageHours"], 0], 0, 1, 120, 0.35]
+        ["interpolate", ["linear"], ["coalesce", ["get", "ageHours"], 0], 0, 0.95, 120, 0.4]
       ],
       "circle-stroke-color": "#ffffff",
       "circle-stroke-width": 1.5
     }
   });
 
+  document.querySelectorAll("[data-fire-filter]").forEach(btn => {
+    btn.addEventListener("click", () => applyFireFilter(btn.getAttribute("data-fire-filter")));
+  });
+
   fireMap.on("click", "fire-dots", event => {
     const fire = event.features[0];
     const content = document.createElement("div");
-    const when = new Date(fire.properties.detectedAt).toLocaleString([], {
-      year: "numeric", month: "short", day: "numeric",
-      hour: "numeric", minute: "2-digit", timeZoneName: "short"
-    });
-    const isDemo = Number(fire.properties.demo) === 1;
-    let text = isDemo ? "Sample time (not live): " + when : "Detected " + when;
-    if (!isDemo) {
-      const age = Number(fire.properties.ageHours);
-      text += age < 1 ? " (under 1 hour ago)" : " (" + Math.round(age) + " hours ago)";
-    }
-    if (Number(fire.properties.upwind) === 1) text += ". Roughly upwind.";
-    content.textContent = text;
+    content.textContent = firePopupHtml(fire);
     new maplibregl.Popup()
       .setLngLat(event.lngLat)
       .setDOMContent(content)
       .addTo(fireMap);
   });
 
-  fireMap.on("mouseenter", "fire-dots", () => { fireMap.getCanvas().style.cursor = "pointer"; });
-  fireMap.on("mouseleave", "fire-dots", () => { fireMap.getCanvas().style.cursor = ""; });
+  fireMap.on("mousemove", "fire-dots", event => {
+    fireMap.getCanvas().style.cursor = "pointer";
+    const fire = event.features[0];
+    if (!hoverPopup) {
+      hoverPopup = new maplibregl.Popup({
+        closeButton: false,
+        closeOnClick: false,
+        offset: 12,
+        className: "fire-hover-popup"
+      });
+    }
+    hoverPopup
+      .setLngLat(event.lngLat)
+      .setText(firePopupHtml(fire))
+      .addTo(fireMap);
+  });
+
+  fireMap.on("mouseleave", "fire-dots", () => {
+    fireMap.getCanvas().style.cursor = "";
+    if (hoverPopup) {
+      hoverPopup.remove();
+      hoverPopup = null;
+    }
+  });
+
   setPlaceMarker();
   renderWindMarker();
   paintFires();

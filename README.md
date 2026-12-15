@@ -6,14 +6,19 @@ A live page that puts nearby wildfires, wind, and air quality in one view.
 
 ## What the page shows
 
-| Part | What it means |
-| --- | --- |
-| Sky band | Current US AQI, health note, and a 1-hour trend (Worsening / Stable / Improving) |
-| Map | Fire detections in about the last 5 days within ~275 km, this hour’s wind, and an upwind wedge |
-| Chart | Hourly US AQI for the last 24 hours, in the place’s local time |
-| What changed | Three short lines: fires, wind, and air quality |
+The page uses **five plot types** aligned with the course lectures:
 
-Pick **Los Angeles**, **Denver**, or **Seattle**, then use **Refresh** to reload.
+| # | Plot type | What it means |
+| --- | --- | --- |
+| 1 | **Proportional-symbol map** | Fire detections in ~5 days within ~275 km; larger dots are newer; upwind wedge + wind arrow |
+| 2 | **Multi-city line chart** | US AQI for Los Angeles, Denver, and Seattle (24 h / month / year) |
+| 3 | **Heatmap** | US AQI by city over the chosen window (24 h / month / year) |
+| 4 | **Wind rose (polar)** | Wind toward-direction and speed for the selected city (24 h / month / year) |
+| 5 | **Violin / KDE** | AQI distribution by city; toggle cities and time window |
+
+The sky band shows the current AQI, health note, and 1-hour trend. **What changed** summarizes fires, wind, and air quality in three lines.
+
+City lives in **Fires and wind** (it drives the map, wind, sky band, and story). Line, heatmap, wind rose, and violin each have their own **Last 24 hours / Last month / Last year** controls. Hover for values; click a city on the line, heatmap, or violin to select it; pin a wind-rose petal; use map filters (all / upwind / newer than 24 h).
 
 Darker map dots are upwind. Fainter dots are older. The same hotspot seen by more than one satellite is drawn once.
 
