@@ -1,11 +1,21 @@
-# Final report workflow
+# Final report
 
-The course specification requires the final report to be typeset in LaTeX, use 12 pt font, contain a title page with all group members and student IDs, have an 8-page report body, and include Python code that reproduces every figure used in the report.
+`AQI_Pulse_Final_Report.pdf` is the submitted report. It meets the course specification:
 
-## Before final submission
+- typeset in LaTeX, 12 pt font
+- title page with all group members and student IDs (not counted)
+- 8-page report body
+- 8 figures of 8 distinct plot types, each with a caption that says what it shows and what it supports
+- introduction, research questions, evidence for each question, limitations and conclusions
 
-1. Replace the three title-page placeholders with the actual group-member names and student IDs.
-2. Generate every report figure with the Python scripts in `../python/`.
-3. Replace the boxed figure placeholders in `AQI_Pulse_Final_Report.tex` with `\\includegraphics` calls to the generated files in `figures/`.
-4. Verify that every interpretation in the report matches the fixed dataset used to generate the final figures.
-5. Compile the LaTeX file and confirm the report body is exactly 8 pages, excluding the title page.
+## Rebuild it
+
+From the project root:
+
+```bash
+python3 python/generate_all_figures.py   # figures + stats.tex in report/figures/
+cd report
+latexmk -pdf AQI_Pulse_Final_Report.tex  # or: pdflatex twice
+```
+
+All numbers in the text come from `figures/stats.tex`, which the Python script writes. If the data in `data/` change, rerun both commands and the report updates itself.

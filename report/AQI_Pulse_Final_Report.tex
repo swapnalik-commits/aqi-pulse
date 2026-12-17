@@ -1,146 +1,408 @@
 \documentclass[12pt]{article}
 \usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{array}
-\usepackage{hyperref}
+\usepackage{tabularx}
 \usepackage{caption}
 \usepackage{float}
+\usepackage[section]{placeins}
 \usepackage{enumitem}
 \usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage[hidelinks]{hyperref}
+
+% Every number quoted below is written by python/generate_all_figures.py.
+\input{figures/stats.tex}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.55em}
-\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black}
+\setlength{\parskip}{0.5em}
+\setlist{itemsep=0.15em,topsep=0.2em}
+\setlength{\textfloatsep}{10pt}
+\setlength{\floatsep}{8pt}
+\setlength{\intextsep}{8pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\thepage}
+\fancyfoot[R]{\small\textcolor{gray}{AQI Pulse -- COMP 6934}}
+
+\newcommand{\figref}[1]{Figure~\ref{#1}}
 
 \begin{document}
 
-% ---------------- TITLE PAGE (not counted toward the 8-page body) ----------------
+% ===================== TITLE PAGE (not counted in the 8-page body) =====================
 \begin{titlepage}
 \centering
-\vspace*{1.2in}
-{\LARGE\bfseries AQI Pulse: Visualizing Wildfire Activity and Air Quality\par}
-\vspace{0.35in}
-{\Large COMP 6934 --- Introduction to Data Visualization\par}
-\vspace{0.15in}
+\vspace*{1.1in}
+{\huge\bfseries AQI Pulse\par}
+\vspace{0.2in}
+{\Large Do Nearby Wildfires and Wind Explain\\Short-Term Changes in Air Quality?\par}
+\vspace{0.45in}
+{\large COMP 6934 -- Introduction to Data Visualization\par}
+\vspace{0.08in}
+{\large Course Project -- Final Report\par}
+\vspace{0.08in}
 {\large Memorial University of Newfoundland\par}
 \vfill
 {\large\bfseries Group Members\par}
 \vspace{0.15in}
+{\large
 \begin{tabular}{ll}
-Student 1 Name & Student ID \\
-Student 2 Name & Student ID \\
-Student 3 Name & Student ID \\
-\end{tabular}
+\toprule
+Name & Student ID \\
+\midrule
+Kriti Subedi & 202583086 \\
+Swapnali Subhash Kudale & 202583270 \\
+Daniel Dominic & 202680822 \\
+\bottomrule
+\end{tabular}\par}
 \vfill
 {\large Fall 2026\par}
+\vspace{0.1in}
+{\small Code and data: \url{https://github.com/swapnalik-commits/aqi-pulse}\par}
 \end{titlepage}
 
-% ---------------- PAGE 1 ----------------
+\setcounter{page}{1}
+
+% ======================================================================
 \section{Introduction}
-Wildfire smoke can alter air quality over short periods, but a single air-quality index (AQI) value provides little context about why conditions are changing. AQI Pulse investigates whether nearby wildfire detections and wind conditions provide useful context for interpreting short-term changes in air quality. The project combines satellite fire detections, modelled air-quality observations, and weather data in a coordinated visual analysis.
 
-The project is motivated by a practical communication problem: people making daily decisions about outdoor activity need more than a single number. They need to know how air quality is changing, whether nearby fires may be relevant, and whether the wind direction is consistent with possible smoke transport. Rather than treating a nearby fire as proof of worsening air quality, the project presents fire activity, wind, and AQI together so that the relationship can be examined visually and interpreted cautiously.
+Wildfire smoke can turn good air unhealthy within hours, and it has become a
+yearly health concern across western North America. Most air-quality apps,
+however, show a single number. They do not say whether the air is getting
+better or worse, whether there are fires nearby, or whether the wind is
+blowing smoke toward the city. Parents, schools, outdoor workers and people
+with asthma need that context to plan their day.
 
-The analysis focuses on Los Angeles, Denver, and Seattle. These locations provide three geographically distinct cases for comparing temporal AQI patterns while also testing the spatial relationship between nearby NASA FIRMS detections and local wind conditions. The accompanying interactive dashboard is designed as an exploratory interface, while the report uses fixed, reproducible figures to communicate the main findings.
+Our project, \emph{AQI Pulse}, asks whether that context is actually
+informative. We combine three public data sources -- satellite fire
+detections, hourly air quality and hourly wind -- for three western US cities
+with very different settings: Los Angeles (coastal, urban), Denver (inland,
+high altitude) and Seattle (Pacific Northwest, close to the Cascade fires).
+We built two things. The first is an interactive web dashboard
+(\texttt{index.html}) that shows the live picture for one city. The second is
+this report, which uses a fixed snapshot of real data and eight
+Python-generated figures to test what the live picture can and cannot tell
+a reader. Every figure and every number in the report is reproduced by
+\texttt{python/generate\_all\_figures.py}.
 
-% ---------------- PAGE 2 ----------------
-\section{Data and Research Questions}
-\subsection{Data sources}
-The project combines three public data sources:
-\begin{itemize}[leftmargin=*]
-    \item \textbf{NASA FIRMS}: VIIRS near-real-time active-fire and hotspot detections, including latitude, longitude, acquisition time, and related detection attributes.
-    \item \textbf{Open-Meteo Air Quality API}: hourly US AQI values used to examine current conditions, temporal trends, and cross-city differences.
-    \item \textbf{Open-Meteo Weather API}: hourly wind speed and wind direction used to provide directional context for nearby fire detections.
-\end{itemize}
+% ======================================================================
+\section{Data}
 
-The dashboard searches for fire detections within approximately 275 km of the selected city and requests up to five days of FIRMS observations. Nearby detections are de-duplicated spatially so that repeated satellite observations of the same hotspot are not interpreted as separate fires. Air-quality and weather data are aligned by time and displayed in the local time of the selected city.
+We collected a fixed snapshot covering \stat{studyStart} to
+\stat{studyEnd} (\stat{studyDays} days) with
+\texttt{python/collect\_fixed\_data.py} and saved it in \texttt{data/}, so the
+report does not depend on live services. Table~\ref{tab:data} summarises the
+three sources.
 
-\subsection{Research questions}
-\begin{enumerate}[leftmargin=*]
-    \item How are nearby wildfire detections and wind conditions associated with short-term changes in air quality?
-    \item How does air quality vary across time and between Los Angeles, Denver, and Seattle?
-    \item How do differences in timing between satellite fire detections, weather observations, and hourly AQI measurements affect interpretation of the wildfire--air-quality relationship?
+\begin{table}[!htb]
+\centering
+\small
+\caption{The three datasets used in the report (all free and public).}
+\label{tab:data}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.3cm} >{\raggedright\arraybackslash}X r@{}}
+\toprule
+Source and file & What each row contains & Rows \\
+\midrule
+NASA FIRMS, VIIRS NRT\newline\texttt{fire\_detections.csv} & Latitude, longitude and UTC time of a fire hotspot seen by satellite & \stat{fireRows} \\
+Open-Meteo Air Quality\newline\texttt{aqi\_hourly.csv} & Hourly US AQI (EPA scale) for each city & \stat{aqiRows} \\
+Open-Meteo Weather\newline\texttt{weather\_hourly.csv} & Hourly 10\,m wind speed (km/h) and direction & \stat{weatherRows} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Processing.} The AQI and wind tables are complete: \stat{hoursPerCity}
+hours per city with no missing values. Open-Meteo gives the direction the wind
+comes \emph{from}; we rotated it by 180\textdegree{} so that every figure uses
+the direction the wind blows \emph{toward}. FIRMS detections from the three
+VIIRS satellites (Suomi NPP, NOAA-20, NOAA-21) were merged, and repeat
+detections within 1.5\,km of each other were kept once (at their newest
+time), so one hotspot seen by several satellites is not counted as several
+fires. We kept detections within 275\,km of each city, which leaves
+\stat{nearRows} detections.
+
+\textbf{Upwind definition.} A detection is \emph{upwind} when, at the hour it
+was detected, the wind was blowing from the fire toward the city, within
+45\textdegree. Using the wind at the detection hour (not today's wind) is
+important: a fire is only a plausible smoke source if the wind was carrying
+air from it to the city at that time.
+
+% ======================================================================
+\section{Research Questions}
+
+The questions come from our project proposal:
+\begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=3.2em]
+\item Is there a meaningful relationship between nearby fire activity, wind
+direction and short-term changes in air quality?
+\item Can the AQI be reliably labelled \emph{Worsening}, \emph{Stable} or
+\emph{Improving}, instead of showing only a static number?
+\item How much does the timing of satellite fire data affect a real-time
+estimate of how the air is changing?
 \end{enumerate}
 
-% ---------------- PAGE 3 ----------------
-\section{Spatial Wildfire Context}
-% Replace with Python-generated figure before final submission.
-\begin{figure}[H]
-    \centering
-    \fbox{\parbox[c][2.25in][c]{0.88\textwidth}{\centering Figure 1 placeholder: Python-generated wildfire + wind spatial map}}
-    \caption{Nearby wildfire detections relative to the selected city and current wind direction. The final figure will distinguish approximately upwind detections from other nearby detections and encode detection age without treating fire presence alone as evidence of worsening air quality.}
-    \label{fig:firemap}
+% ======================================================================
+\section{RQ1: Fires, Wind and Air Quality}
+
+\textbf{Where were the fires?} \figref{fig:map} places every detection on a
+map around each city. Seattle had the most nearby detections (\stat{nearSea}),
+mostly in the Cascades to the east and north, followed by Los Angeles
+(\stat{nearLA}) and Denver (\stat{nearDen}). Only \stat{upwindShare}\% of all
+detections were upwind when they were seen. A busy map therefore overstates
+the risk: most dots are fires whose smoke was not heading toward the city.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.97\textwidth]{figures/fig1_fire_map.pdf}
+\caption{\textbf{Map of FIRMS fire detections within 275\,km of each city
+(\stat{studyStart} -- \stat{studyEnd}).} Orange triangles were upwind of
+the city when detected; grey dots were not. \emph{Supports:} the claim
+that fire count alone is a poor signal, because only
+\stat{upShareLA}\% (Los Angeles), \stat{upShareDen}\% (Denver) and
+\stat{upShareSea}\% (Seattle) of nearby detections could have sent smoke
+toward the city.}
+\label{fig:map}
 \end{figure}
 
-The spatial view addresses Research Question 1 by showing whether recent fire detections are positioned in directions consistent with possible transport toward the selected city. In the saved live examples, Los Angeles had recent detections that were approximately upwind while the one-hour AQI trend remained Stable. Seattle showed many nearby detections while AQI was still Good and Stable. These examples demonstrate the central interpretive point of the project: nearby fire detections are contextual evidence, not proof that air quality is currently worsening.
+\textbf{Which way does the wind blow?} The wind rose in \figref{fig:wind}
+explains why so few detections are upwind. Each city has a strong
+prevailing direction. In Los Angeles the most common direction was toward
+the \stat{windLATop} (\stat{windLATopPct}\% of hours). In Seattle it was
+toward the \stat{windSeaTop} (\stat{windSeaTopPct}\% of hours), so fires
+north of Seattle were often upwind while the many fires to the east were
+usually not. Seattle also had the strongest winds (mean
+\stat{windSeaMeanSpeed}\,km/h compared with \stat{windLAMeanSpeed} in Los
+Angeles), which can carry smoke further.
 
-The map therefore combines location, age, wind direction, and proximity rather than emphasizing fire count alone. Older detections are visually de-emphasized, and detections lying approximately upwind are given stronger visual emphasis. This design makes the relevant spatial relationship visible while discouraging the misleading inference that more dots automatically imply greater current hazard.
-
-% ---------------- PAGE 4 ----------------
-\section{Temporal AQI Patterns}
-\begin{figure}[H]
-    \centering
-    \fbox{\parbox[c][2.25in][c]{0.88\textwidth}{\centering Figure 2 placeholder: Python-generated multi-city AQI time series}}
-    \caption{Hourly US AQI for Los Angeles, Denver, and Seattle over the selected analysis window. The line chart is used to compare both absolute AQI level and short-term trajectory across cities.}
-    \label{fig:timeseries}
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_wind_rose.pdf}
+\caption{\textbf{Wind rose (polar bar chart) of hourly wind for each city.}
+Each bar points to where the wind blows toward; its length is the share
+of hours and its colour is the speed. \emph{Supports:} the direction of
+the wind, not the presence of fires, decides which fires can affect a
+city; each city has a clear prevailing direction.}
+\label{fig:wind}
 \end{figure}
 
-A line chart is appropriate because AQI is an ordered time series and changes in slope and direction are important to the investigation. The dashboard also reports a short-term trend label based on the change in AQI over the previous hour. The original design used a three-hour, ten-point rule, but a backtest across approximately 92 days of hourly data for the three cities showed that a shorter comparison window produced a more useful description of recent movement. The interface was therefore revised to use a one-hour, five-point rule for Worsening, Stable, and Improving.
+\textbf{Does air quality rise when fires are upwind?} \figref{fig:daily}
+follows the daily AQI over the 45 days and marks the days with upwind
+detections. The air stayed in the Good or Moderate range the whole time
+(maximum hourly AQI \stat{maxLA} in Los Angeles, \stat{maxDen} in Denver
+and \stat{maxSea} in Seattle), so this was a mild fire period. In Los
+Angeles and Denver the orange dots appear on high and low days alike. In
+Seattle they cluster on and just after the higher-AQI stretches, for
+example 18--23 September and 6--15 October.
 
-This label is intentionally presented as a description of what has just happened, not as a forecast of what will happen next. The chart, the numerical change, and the word/arrow trend label are shown together so that the classification can be checked visually rather than accepted as an unexplained status.
-
-% ---------------- PAGE 5 ----------------
-\section{AQI Structure and Distribution}
-\begin{figure}[H]
-    \centering
-    \fbox{\parbox[c][1.75in][c]{0.88\textwidth}{\centering Figure 3 placeholder: Python-generated AQI heatmap}}
-    \caption{AQI heatmap used to identify when elevated or lower AQI values are concentrated across locations and time.}
-    \label{fig:heatmap}
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_daily_aqi.pdf}
+\caption{\textbf{Line chart of daily mean US AQI (band = daily minimum to
+maximum) for each city.} Orange dots mark days with at least one upwind
+detection; larger dots mean more detections. \emph{Supports:} upwind fire
+days line up with higher AQI in Seattle but not in Los Angeles or Denver,
+whose AQI rises and falls with or without upwind fires.}
+\label{fig:daily}
 \end{figure}
 
-\begin{figure}[H]
-    \centering
-    \fbox{\parbox[c][1.75in][c]{0.88\textwidth}{\centering Figure 4 placeholder: Python-generated AQI violin/distribution plot}}
-    \caption{Distribution of AQI observations by city. The distribution view complements the time-series chart by showing typical levels, spread, and variation rather than only temporal order.}
-    \label{fig:violin}
+\figref{fig:scatter} tests this directly. For every day we compare the
+number of upwind detections with how far that day's AQI was from the city's
+usual (median) level. In Seattle, days with upwind detections averaged
+\stat{aqiFireDaysSea} compared with \stat{aqiNoFireDaysSea} on other days, a
+difference of \stat{aqiGapSea} AQI points (Spearman
+$\rho=\stat{rhoSea}$). A permutation test, which shuffles which days count as
+fire days 10{,}000 times, gives $p=\stat{pSea}$, so a gap this large would be
+unlikely by chance alone. In Los Angeles (\stat{aqiGapLA} points,
+$p=\stat{pLA}$) and Denver (\stat{aqiGapDen} points, $p=\stat{pDen}$) there
+is no relationship.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_fire_vs_aqi.pdf}
+\caption{\textbf{Scatter plot of upwind detections per day against the daily
+AQI anomaly (daily mean minus the city median).} Horizontal bars are group
+means; points are jittered sideways so they do not overlap.
+\emph{Supports:} a modest, statistically detectable link in Seattle
+($\rho=\stat{rhoSea}$, $p=\stat{pSea}$) and no link in Los Angeles or Denver.
+Fire and wind data add useful context in some places, not everywhere.}
+\label{fig:scatter}
 \end{figure}
 
-These two views answer different parts of Research Question 2. The heatmap emphasizes temporal concentration, while the distribution plot summarizes how AQI values are spread within each city. Using both avoids asking a single chart to communicate incompatible tasks. The final interpretation will be based only on the fixed dataset distributed with the submission so that every statement can be reproduced from the Python code.
+\textbf{Answer to RQ1.} The relationship is real but local and weak. It
+appears where fires are close and the prevailing wind regularly carries
+smoke to the city (Seattle), and it disappears where AQI is driven by other
+sources such as traffic, ozone and geography (Los Angeles and Denver). Even
+in Seattle the gap was only \stat{aqiGapSea} AQI points in a mild season. Fire and wind
+information is therefore best shown as \emph{context} next to the AQI, not
+as a predictor of it.
 
-% ---------------- PAGE 6 ----------------
-\section{Wind and the Fire--AQI Relationship}
-\begin{figure}[H]
-    \centering
-    \fbox{\parbox[c][1.8in][c]{0.88\textwidth}{\centering Figure 5 placeholder: Python-generated wind rose}}
-    \caption{Wind rose summarizing the frequency and speed of wind toward-directions for the selected city and analysis window.}
-    \label{fig:windrose}
+% ======================================================================
+\section{RQ2: Can the Trend Be Labelled Reliably?}
+
+The dashboard labels the air \emph{Worsening}, \emph{Stable} or
+\emph{Improving} by comparing the current AQI with the value a few hours
+earlier. Before trusting such a label we need to know how much the AQI
+normally moves. \figref{fig:violin} shows the full distribution of hourly
+values. Each city lives in a narrow band: the middle half of Los Angeles
+hours lie between \stat{iqrLowLA} and \stat{iqrHighLA}, and Los Angeles was
+never in the Good range. Denver was Good \stat{goodDen}\% of the time and
+Seattle \stat{goodSea}\%. Hour-to-hour changes are tiny: 90\% are at most
+\stat{step90LA}, \stat{step90Den} and \stat{step90Sea} points, because the
+US AQI for particles is based on rolling averages.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/fig5_aqi_distribution.pdf}
+\caption{\textbf{Violin plot of hourly US AQI by city, with the median
+(white dot) and middle 50\% (black bar).} Background bands are the EPA Good
+and Moderate categories. \emph{Supports:} the AQI moves slowly, so most
+hours should be labelled Stable and a meaningful change must be judged
+against a small threshold.}
+\label{fig:violin}
 \end{figure}
 
-\begin{figure}[H]
-    \centering
-    \fbox{\parbox[c][1.8in][c]{0.88\textwidth}{\centering Figure 6 placeholder: Python-generated fire exposure vs. AQI-change scatter plot}}
-    \caption{Relationship between recent upwind fire exposure and short-term AQI change. This figure directly tests whether greater fire exposure is associated with larger AQI changes, while avoiding a causal claim that the available data cannot support.}
-    \label{fig:scatter}
+We then back-tested three labelling rules on all \stat{trendHours} labelled
+hours (\figref{fig:rules}). For each label we checked whether it still held
+one period later: after Worsening, did the AQI keep rising (or stay level)?
+The dashboard rule (1 hour, more than 5 points) issued few labels, but they
+held up: AQI kept rising after \stat{RuleAWorseHeld}\% of Worsening labels
+and kept falling after \stat{RuleAImproveHeld}\% of Improving labels. Our
+first rule (3 hours, 10 points) was much weaker, with Worsening holding only
+\stat{RuleBWorseHeld}\% of the time, about a coin flip. A 6-hour window was
+also poor (\stat{RuleCWorseHeld}\%). Longer windows react late: by the time
+the label turns red, the rise is often already over.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_trend_rules.pdf}
+\caption{\textbf{Grouped bar chart backtesting three trend rules on the
+fixed data.} Black ticks show the score of always predicting ``Stable''.
+\emph{Supports:} a short 1-hour window gives the most trustworthy Worsening
+and Improving labels, but no rule beats ``always Stable'' at predicting the
+next label, so the label describes what just happened rather than
+forecasting.}
+\label{fig:rules}
 \end{figure}
 
-The wind rose provides directional context that is absent from a simple count of nearby fires. The additional relationship plot is included because the project's central question concerns the joint behaviour of wildfire activity, wind, and AQI. It therefore serves as the most direct visual test of the proposed relationship. Any observed association will be interpreted cautiously because the data do not establish causation and because the air-quality and satellite feeds operate on different temporal scales.
+\textbf{Answer to RQ2.} Yes, as a \emph{description}. With the 1-hour,
+5-point rule a Worsening or Improving label was right about the direction of
+the next hour \stat{RuleAWorseHeld}--\stat{RuleAImproveHeld}\% of the time.
+It is not a forecast: the label matched the next period
+\stat{RuleAAgree}\% of the time, slightly below the \stat{RuleAStable}\%
+achieved by always saying Stable. This is why the dashboard shows the label
+next to the actual change (for example ``+8 AQI in the last 1 hour'') and
+uses past-tense wording.
 
-% ---------------- PAGE 7 ----------------
-\section{Trend Evaluation, Timing, and Limitations}
-The project explicitly evaluated the reliability of its Worsening/Stable/Improving indicator. Under the original three-hour, ten-point rule, Stable was common and generally remained stable, while Worsening was not a reliable forecast of continued increases. Testing alternative rules showed that a one-hour comparison with a five-point threshold provided a more useful description of recent movement, so the dashboard was revised accordingly. This design iteration is important because the trend badge is treated as an evidence-supported visual annotation rather than an arbitrary decorative label.
+% ======================================================================
+\section{RQ3: The Timing of Satellite Fire Data}
 
-A second limitation is synchronization. The AQI trend compares hourly values, whereas the FIRMS layer can contain detections that are several hours or days old. Satellite overpass timing and posting latency mean that a new hotspot may appear after an AQI change has begun, and a hotspot may remain on the map after the one-hour AQI trend has returned to Stable. For that reason, detection age is encoded visually and the report does not interpret the fire layer as a real-time causal explanation.
+AQI arrives every hour, but fire detections do not. \figref{fig:hours} shows
+when the \stat{detectionsUnique} nearby detections were recorded. The VIIRS
+satellites are in polar orbit and pass over each city about twice a day,
+so all detections fall in two windows: roughly 08:00--11:00 UTC
+(\stat{morningShare}\%) and 19:00--22:00 UTC (\stat{eveningShare}\%). In the
+other \stat{emptyHours} hours of the day there are no new fire observations
+at all, while the AQI keeps updating.
 
-Additional limitations include the use of modelled Open-Meteo AQI rather than a single local ground monitor, the use of a city-level surface wind observation as a simplification of atmospheric transport, the limited number of cities, and the inability of hotspot points to represent full fire perimeters or smoke plumes. These constraints motivate cautious language such as ``associated with'' and ``consistent with possible transport'' rather than causal claims.
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig7_detection_hours.pdf}
+\caption{\textbf{Histogram of FIRMS detection times by hour of day (UTC).}
+Shaded areas are the two satellite overpass windows. \emph{Supports:} the
+fire layer is refreshed only twice a day, so for \stat{emptyHours} of every
+24 hours a real-time view combines current AQI with fire data that are
+hours old.}
+\label{fig:hours}
+\end{figure}
 
-% ---------------- PAGE 8 ----------------
+Because the clocks differ, we asked whether AQI and upwind detections line up
+better when one is shifted by a few days (\figref{fig:lag}). For Seattle the
+strongest link was not on the same day ($\rho=\stat{lagZeroSea}$) but with
+the AQI measured one day \emph{before} the detections
+($\rho=\stat{lagBestRhoSea}$). In other words, the smoke tends to show up in
+the AQI before the satellite record shows the fire. Two things explain this.
+First, a fire may burn for hours before the next overpass. Second, because
+repeat detections of a hotspot are kept at their newest time, a fire that
+burned for several days is dated at its last sighting. Los Angeles and
+Denver show no consistent pattern at any lag (all $|\rho|\le 0.28$).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig8_lag_heatmap.pdf}
+\caption{\textbf{Heatmap of the Spearman correlation between daily upwind
+detections and daily mean AQI at lags of $-3$ to $+3$ days.} Red means
+higher AQI goes with more upwind detections. \emph{Supports:} in Seattle the
+AQI rises about a day before the fire appears in the satellite record
+($\rho=\stat{lagBestRhoSea}$ at lag $\stat{lagBestSea}$), so the fire layer
+lags the air it is meant to explain.}
+\label{fig:lag}
+\end{figure}
+
+\textbf{Answer to RQ3.} The delay matters a lot. A real-time view cannot use
+fire detections to explain an AQI change that is happening now, because the
+newest detection is usually several hours old and the smoke often arrives
+first. The dashboard therefore asks FIRMS for five days of detections, fades
+older dots, shows the age of each detection, and never claims that a mapped
+fire caused the latest AQI change.
+
+% ======================================================================
+\section{Limitations}
+
+The study covers 45 days in a mild fire season and only three cities, so the
+Seattle result should be confirmed over a stronger smoke season. Open-Meteo
+AQI is a model estimate rather than a ground monitor, and a single surface
+wind reading simplifies how smoke really travels. FIRMS points are hotspots,
+not fire perimeters or smoke plumes, and they say nothing about fire size.
+Finally, keeping only the newest detection of a hotspot makes long-burning
+fires look later than they were (see RQ3). A future version should keep one
+detection per hotspot per day.
+
+% ======================================================================
 \section{Conclusions}
-AQI Pulse demonstrates that wildfire activity, wind direction, and air quality are most informative when interpreted together. For Research Question 1, the saved examples show that nearby or even approximately upwind fire detections can coexist with Stable air quality; therefore, fire presence alone should not be treated as evidence of a worsening AQI trend. Wind provides useful directional context, but the available data support association rather than causation.
 
-For Research Question 2, the temporal and distribution views show why a single current AQI value is insufficient. The time-series chart reveals short-term direction and cross-city differences, while the heatmap and distribution plot reveal concentration and variability that are not visible from a headline value alone.
+\textbf{RQ1.} Nearby fires and wind are related to air quality only where
+the geography and the prevailing wind bring the smoke in. Seattle's AQI was
+\stat{aqiGapSea} points higher on upwind-fire days ($p=\stat{pSea}$;
+Figures~\ref{fig:daily} and~\ref{fig:scatter}). Los Angeles and Denver showed
+no link. Only \stat{upwindShare}\% of detections were upwind
+(Figures~\ref{fig:map} and~\ref{fig:wind}), so a fire count on its own is
+misleading.
 
-For Research Question 3, the analysis shows that the satellite fire layer and hourly AQI trend operate on different clocks. This timing mismatch is itself an important finding: a responsible visualization must show detection age and avoid implying that the newest AQI movement was necessarily caused by the mapped fire detections.
+\textbf{RQ2.} A short 1-hour, 5-point rule gives trustworthy
+Worsening/Improving labels (\stat{RuleAWorseHeld}\% and
+\stat{RuleAImproveHeld}\% held), while Worsening labels from the 3- and
+6-hour rules held only \stat{RuleBWorseHeld}\% and \stat{RuleCWorseHeld}\% of the
+time (\figref{fig:rules}). Because the AQI moves slowly
+(\figref{fig:violin}), the label is a description of the last hour, not a
+forecast.
 
-The final dashboard therefore functions as an exploratory companion to the report rather than a substitute for it. Its principal design contribution is coordinated context: a current AQI value is paired with recent trend evidence, spatial fire information, wind direction, and comparative temporal views. The result is a more informative representation of changing air quality while preserving the uncertainty inherent in the underlying data sources.
+\textbf{RQ3.} Satellites see each area only twice a day
+(\figref{fig:hours}), and in Seattle the AQI rose about one day before the
+detections were recorded (\figref{fig:lag}). Fire data can explain air
+quality in hindsight, but they are too slow to explain the current hour.
+
+Together, these results shaped the dashboard: it pairs the current AQI with a
+short-window trend label and the actual change, highlights the detections
+that are upwind of the current wind, shows how old each detection is, and
+describes the situation without claiming cause. That combination answers our
+starting problem better than a single number, while staying honest about what
+the data can show.
+
+\vspace{0.4em}
+{\small
+\textbf{References.}
+NASA FIRMS, \url{https://firms.modaps.eosdis.nasa.gov/};
+Open-Meteo Air Quality API, \url{https://open-meteo.com/en/docs/air-quality-api};
+Open-Meteo Historical Weather API, \url{https://open-meteo.com/en/docs/historical-weather-api};
+US EPA, \emph{Technical Assistance Document for the Reporting of Daily Air
+Quality -- the Air Quality Index}; world map (\texttt{countries.shp}) from
+the COMP 6934 course materials.
+Claude (Anthropic) was used for help with parts of the code and the report
+text; the group reviewed and checked all of it.
+\par}
 
 \end{document}

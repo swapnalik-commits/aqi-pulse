@@ -11,7 +11,17 @@ from pathlib import Path
 # Allow this file to be run from the project root without installing a package.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import angular_difference, bearing_degrees, fire_is_upwind, haversine_km
+import numpy as np
+
+from common import (
+    DATA_DIR,
+    angular_difference,
+    bearing_degrees,
+    fire_is_upwind,
+    haversine_km,
+    read_polygon_shapefile,
+    trend_labels,
+)
 
 
 class GeometryTests(unittest.TestCase):
@@ -29,6 +39,27 @@ class GeometryTests(unittest.TestCase):
         # air from the fire toward the city.
         self.assertTrue(fire_is_upwind(33.0, -118.0, 34.0, -118.0, 0.0))
         self.assertFalse(fire_is_upwind(33.0, -118.0, 34.0, -118.0, 180.0))
+
+
+class TrendRuleTests(unittest.TestCase):
+    def test_labels_match_dashboard_rule(self):
+        # Same rule as js/trend.js: change must be MORE than the threshold.
+        values = np.array([50, 56, 56, 50, 45, 39])
+        labels = trend_labels(values, hours=1, threshold=5)
+        self.assertEqual(list(labels), ["Worsening", "Stable", "Improving", "Stable", "Improving"])
+
+    def test_longer_window_compares_further_back(self):
+        values = np.array([50, 52, 54, 61])
+        self.assertEqual(list(trend_labels(values, hours=3, threshold=10)), ["Worsening"])
+
+
+class MapReaderTests(unittest.TestCase):
+    def test_world_map_has_rings_in_lon_lat_range(self):
+        rings = read_polygon_shapefile(DATA_DIR / "countries.shp")
+        self.assertGreater(len(rings), 100)
+        for ring in rings:
+            self.assertTrue((np.abs(ring[:, 0]) <= 180.0001).all())
+            self.assertTrue((np.abs(ring[:, 1]) <= 90.0001).all())
 
 
 if __name__ == "__main__":

@@ -37,20 +37,25 @@ python3 python/check_data.py
 python3 python/generate_all_figures.py
 ```
 
-Optional map / wind city:
+Outputs are written to `report/figures/`:
 
-```bash
-python3 python/generate_all_figures.py --map-city Seattle --wind-city Seattle
-```
+| File | Plot type | Used for |
+| --- | --- | --- |
+| `fig1_fire_map` | Map of FIRMS detections, upwind at detection time vs other | RQ1 |
+| `fig2_wind_rose` | Wind rose (polar stacked bar) | RQ1 |
+| `fig3_daily_aqi` | Line chart, daily AQI with upwind-fire days marked | RQ1 |
+| `fig4_fire_vs_aqi` | Scatter plot with Spearman ρ and permutation test | RQ1 |
+| `fig5_aqi_distribution` | Violin plot of hourly AQI | RQ2 |
+| `fig6_trend_rules` | Grouped bar chart, backtest of three trend rules | RQ2 |
+| `fig7_detection_hours` | Histogram of detection hour (UTC) | RQ3 |
+| `fig8_lag_heatmap` | Heatmap of lagged correlation | RQ3 |
 
-Outputs are written to `report/figures/` as both PDF and PNG files:
+Each figure is saved as PDF (used by LaTeX) and PNG (preview). The script also writes:
 
-- `fig1_fire_map`
-- `fig2_aqi_timeseries`
-- `fig3_aqi_heatmap`
-- `fig4_aqi_distribution`
-- `fig5_wind_rose`
-- `fig6_fire_aqi_relationship`
+- `stats.tex`: every number quoted in the report, as LaTeX macros (`\stat{rhoSea}` etc.), so the text always matches the data
+- `trend_rule_backtest.csv` and `daily_city_summary.csv`: the tables behind Figures 4, 6 and 8
+
+The background map in Figure 1 uses `data/countries.shp` (world map from the COMP 6934 course materials), read with a small built-in reader, so no extra map library is needed.
 
 ## Tests
 
@@ -58,7 +63,7 @@ Outputs are written to `report/figures/` as both PDF and PNG files:
 python3 python/test_analysis.py
 ```
 
-The unit tests use tiny synthetic coordinates only to verify geometry helpers. They are not used as report evidence.
+The unit tests check the geometry helpers, the trend rule (same as `js/trend.js`) and the map reader. They are not used as report evidence.
 
 ## Code style
 

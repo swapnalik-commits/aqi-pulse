@@ -64,16 +64,41 @@ The server keeps the key out of the browser. `.env` is Git-ignored.
 - [Open-Meteo Weather](https://open-meteo.com/en/docs) — wind speed and direction
 - [OpenFreeMap](https://openfreemap.org/) — map tiles
 
+## Final report (course deliverable)
+
+- **Report PDF:** [`report/AQI_Pulse_Final_Report.pdf`](report/AQI_Pulse_Final_Report.pdf) (LaTeX source: `report/AQI_Pulse_Final_Report.tex`)
+- **Python code for every figure:** `python/generate_all_figures.py`
+- **Fixed data used by the report:** `data/` (1 Sep – 15 Oct 2026, real NASA FIRMS and Open-Meteo data)
+
+Reproduce all 8 figures and every number in the report:
+
+```bash
+python3 -m pip install -r python/requirements.txt
+python3 python/generate_all_figures.py      # writes report/figures/
+cd report && latexmk -pdf AQI_Pulse_Final_Report.tex
+```
+
+| Fig. | Plot type | Research question |
+| --- | --- | --- |
+| 1 | Map of fire detections (upwind vs other) | RQ1 |
+| 2 | Wind rose (polar bar chart) | RQ1 |
+| 3 | Line chart of daily AQI (small multiples) | RQ1 |
+| 4 | Scatter plot: upwind detections vs AQI anomaly | RQ1 |
+| 5 | Violin plot of hourly AQI | RQ2 |
+| 6 | Grouped bar chart: trend-rule backtest | RQ2 |
+| 7 | Histogram of detection hour | RQ3 |
+| 8 | Heatmap of lagged correlation | RQ3 |
+
 ## Write-up
 
-- [Findings](docs/findings.md) — answers to the three research questions
+- [Findings](docs/findings.md) — notes from the live dashboard for the three research questions
 - [Design notes](docs/design-notes.md) — why the chart, trend rule, and map look this way
-- [Brightspace checklist](docs/brightspace-checklist.md) — how to package the Dropbox upload
 
 ## Tests
 
 ```bash
-node --test
+node --test                        # dashboard logic (20 tests)
+python3 python/test_analysis.py    # report analysis helpers (7 tests)
 ```
 
 ## Course

@@ -2,7 +2,7 @@
 
 The final report should use a **fixed snapshot of real data**, not the dashboard's demo fire points and not changing live API results.
 
-Place these three CSV files in this folder before generating the final figures.
+The three CSV files here cover **1 September – 15 October 2026** and were downloaded with `python/collect_fixed_data.py`.
 
 ## `aqi_hourly.csv`
 
@@ -37,6 +37,10 @@ latitude,longitude,detected_at_utc
 ```
 
 These rows must be **real NASA FIRMS detections**. Do not copy the labeled demo locations from `server.py` into this file.
+
+## `countries.shp`
+
+World country outlines from the COMP 6934 course materials (Lecture 22). Used only as the background of Figure 1.
 
 ## Reproducibility rule
 
