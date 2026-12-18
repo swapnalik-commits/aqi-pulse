@@ -11,6 +11,13 @@ from urllib.request import Request, urlopen
 import json
 import math
 import os
+import ssl
+
+try:  # certifi ships an up-to-date list of trusted certificates
+    import certifi
+    SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
+except ImportError:  # fall back to the system certificates
+    SSL_CONTEXT = ssl.create_default_context()
 
 
 ROOT = Path(__file__).resolve().parent
@@ -76,7 +83,7 @@ def fetch_source(source, bounds):
         + quote(MAP_KEY, safe="") + "/" + source + "/" + quote(bounds, safe=",") + "/" + str(FIRMS_DAY_RANGE)
     )
     request = Request(url, headers={"User-Agent": "AQI-Pulse/1.0"})
-    with urlopen(request, timeout=20) as response:
+    with urlopen(request, timeout=20, context=SSL_CONTEXT) as response:
         body = response.read().decode("utf-8-sig")
     if body.startswith("Invalid MAP_KEY"):
         raise ValueError("NASA FIRMS did not accept the MAP_KEY in .env.")
@@ -134,6 +141,9 @@ def nearby_fires(latitude, longitude):
             message = f"NASA FIRMS request failed (HTTP {error.code})."
         elif isinstance(error, ValueError):
             message = str(error)
+        elif isinstance(getattr(error, "reason", None), ssl.SSLCertVerificationError):
+            message = ("Python could not verify NASA's security certificate. "
+                       "Run: python3 -m pip install certifi   then restart the server.")
         else:
             message = "Could not reach NASA FIRMS. Check your internet connection and try again."
         raise RuntimeError(message)
@@ -183,6 +193,7 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             fires, sources_failed = nearby_fires(latitude, longitude)
         except RuntimeError as error:
+            print(f"Fire data error: {error}")
             return self.send_json(502, {"message": str(error)})
 
         return self.send_json(200, {

@@ -61,13 +61,15 @@ function applyFireFilter(mode) {
     if (mapFireFilter === "fresh") return Number(feature.properties.ageHours) <= 24;
     return true;
   }).length;
-  const label = mapFireFilter === "upwind" ? "upwind" :
-    mapFireFilter === "fresh" ? "newer than 24 h" : "all";
+  const noun = "detection" + (count === 1 ? "" : "s");
+  const summary =
+    mapFireFilter === "upwind" ? count + " upwind " + noun :
+    mapFireFilter === "fresh" ? count + " " + noun + " newer than 24 h" :
+    "all " + count + " " + noun;
   setStatus(
     fireStatus,
     count ? "ok" : "empty",
-    "Showing " + count + " " + label + " detection" + (count === 1 ? "" : "s") +
-      ". Hover a dot for time; click to pin the popup."
+    "Showing " + summary + ". Hover a dot for time; click to pin the popup."
   );
 }
 
@@ -147,7 +149,8 @@ function paintSearchArea() {
           selectedPlace.latitude,
           selectedPlace.longitude,
           275,
-          windReading.direction,
+          // Upwind = where the air comes FROM: opposite the wind-toward direction.
+          (windReading.direction + 180) % 360,
           45
         )]
       }
