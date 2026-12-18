@@ -138,7 +138,7 @@ node --test                        # dashboard logic (20 tests, needs Node.js 18
 
 Kriti Subedi (202583086) · Swapnali Subhash Kudale (202583270) · Daniel Dominic (202680822)
 
-Claude (Anthropic) was used for help with parts of the code and writing; the group reviewed and checked all of it.
+We used Claude (Anthropic) for help with some parts of the plotting.
 
 ## License
 
