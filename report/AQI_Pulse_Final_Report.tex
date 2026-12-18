@@ -94,8 +94,8 @@ Python script, \texttt{python/generate\_all\_figures.py}.
 
 We didn't want the report to change every time the live data changed, so we
 downloaded a fixed snapshot from \stat{studyStart} to \stat{studyEnd}
-(\stat{studyDays} days) with \texttt{python/collect\_fixed\_data.py} and saved
-it in \texttt{data/}. Table~\ref{tab:data} lists the three sources.
+(\stat{studyDays} days) and saved it in \texttt{data/}. The script that
+downloads it is \texttt{python/collect\_fixed\_data.py}. Table~\ref{tab:data} lists the three sources.
 
 \begin{table}[!htb]
 \centering
@@ -375,7 +375,8 @@ Next time we would keep one detection per hotspot per day.
 \textbf{RQ1.} Fires and wind affect the air only where the geography and the
 usual wind bring the smoke in. Seattle's AQI was \stat{aqiGapSea} points higher
 on upwind-fire days ($p=\stat{pSea}$, Figures~\ref{fig:daily}
-and~\ref{fig:scatter}), while Los Angeles and Denver showed no link. Only
+and~\ref{fig:scatter}), a good hint rather than proof, while Los Angeles
+and Denver showed no link. Only
 \stat{upwindShare}\% of detections were upwind (Figures~\ref{fig:map}
 and~\ref{fig:wind}), so counting fires on their own is misleading.
 
