@@ -6,7 +6,7 @@ those fixed inputs were created.
 
 Example:
     MAP_KEY=your_firms_key python3 python/collect_fixed_data.py \
-        --start 2026-12-10 --end 2026-12-14
+        --start 2026-09-01 --end 2026-10-15
 
 NASA FIRMS limits one area request to at most five days, so longer date ranges
 are requested in small chunks and combined.

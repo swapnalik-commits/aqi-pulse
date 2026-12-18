@@ -17,10 +17,10 @@ python3 -m pip install -r python/requirements.txt
 
 ## Build the fixed dataset
 
-Use a real NASA FIRMS MAP_KEY and choose the exact study window you will describe in the report:
+You only need this to download the data again. The saved CSV files in `data/` are already the report's dataset (1 September to 15 October 2026), so `generate_all_figures.py` works without it. To rebuild that same window you need a real NASA FIRMS MAP_KEY:
 
 ```bash
-MAP_KEY=your_key python3 python/collect_fixed_data.py --start 2026-12-10 --end 2026-12-14
+MAP_KEY=your_key python3 python/collect_fixed_data.py --start 2026-09-01 --end 2026-10-15
 ```
 
 The script downloads real Open-Meteo AQI/weather data, converts meteorological wind direction from **from-direction** to the dashboard's **toward-direction**, queries FIRMS in five-day chunks, de-duplicates nearby satellite detections, and writes the three fixed CSV files in `data/`. Never commit a MAP_KEY to Git.
