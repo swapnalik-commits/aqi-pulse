@@ -11,7 +11,7 @@ const PLACES = [
 const RANGE_META = {
   day: { label: "Last 24 hours", days: 1, grain: "hour", xFormat: "%-I %p" },
   month: { label: "Last month", days: 31, grain: "day", xFormat: "%b %-d" },
-  year: { label: "Last year", days: 365, grain: "week", xFormat: "%b" }
+  year: { label: "Last year", days: 365, grain: "month", xFormat: "%b" }
 };
 
 const heatmapBox = document.querySelector("#aqi-heatmap");
@@ -100,6 +100,7 @@ function aggregatePoints(hourly, grain) {
       key = weekStart.toISOString().slice(0, 10);
       stamp = weekStart.getTime();
     } else {
+      // Monthly points for the last-year charts so every month can appear on the axis.
       key = dt.getUTCFullYear() + "-" + dt.getUTCMonth();
       stamp = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), 15);
     }
@@ -140,7 +141,10 @@ function heatCellsFromSeries(seriesMap, rangeKey) {
     });
   });
 
-  const unit = meta.grain === "hour" ? "h" : meta.grain === "day" ? "d" : "wk";
+  const unit = meta.grain === "hour" ? "h"
+    : meta.grain === "day" ? "d"
+    : meta.grain === "month" ? "mo"
+    : "wk";
   return { rows, cells, width, unit, label: meta.grain };
 }
 
@@ -404,12 +408,18 @@ function drawMultiCityLine(selectedName) {
 
   const width = Math.max(300, Math.round(chartBox.clientWidth || 720));
   const height = width < 520 ? 260 : 320;
-  const margin = { top: 16, right: 24, bottom: 36, left: 56 };
+  const margin = { top: 16, right: 24, bottom: lineRange === "year" ? 52 : 36, left: 56 };
   const allPoints = series.flatMap(row => row.points);
   const highest = d3.max(allPoints, p => p.aqi);
   const topOfChart = Math.max(100, Math.ceil((highest + 10) / 50) * 50);
+  // Keep a full month span so every month label has room on the year view.
+  const xDomain = d3.extent(allPoints, p => p.time);
+  if (lineRange === "year" && xDomain[0] && xDomain[1]) {
+    xDomain[0] = d3.utcMonth.floor(xDomain[0]);
+    xDomain[1] = d3.utcMonth.ceil(xDomain[1]);
+  }
   const x = d3.scaleUtc()
-    .domain(d3.extent(allPoints, p => p.time))
+    .domain(xDomain)
     .range([margin.left, width - margin.right]);
   const y = d3.scaleLinear()
     .domain([0, topOfChart])
@@ -478,10 +488,21 @@ function drawMultiCityLine(selectedName) {
     : lineRange === "month" ? d3.utcFormat("%b %-d")
     : d3.utcFormat("%b");
 
+  const xAxis = d3.axisBottom(x).tickFormat(tickFormat);
+  if (lineRange === "year") {
+    // One tick per calendar month so all months in the window stay visible.
+    xAxis.ticks(d3.utcMonth.every(1));
+  } else {
+    xAxis.ticks(width < 520 ? 4 : 6);
+  }
+
   svg.append("g")
     .attr("class", "axis")
     .attr("transform", "translate(0," + (height - margin.bottom) + ")")
-    .call(d3.axisBottom(x).ticks(width < 520 ? 4 : 6).tickFormat(tickFormat));
+    .call(xAxis)
+    .selectAll("text")
+    .attr("transform", lineRange === "year" && width < 640 ? "rotate(-35)" : null)
+    .style("text-anchor", lineRange === "year" && width < 640 ? "end" : "middle");
 
   svg.append("g")
     .attr("class", "axis")
