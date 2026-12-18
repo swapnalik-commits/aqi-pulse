@@ -142,7 +142,7 @@ estimate of how the air is changing?
 
 \textbf{Where were the fires?} For \figref{fig:map} we drew the coastline from
 the course world map, added a dashed 275\,km circle and plotted every
-detection, with upwind ones as orange triangles. Seattle had the most nearby
+detection, with upwind ones as dark orange triangles. Seattle had the most nearby
 detections (\stat{nearSea}), mostly in the Cascades to the east and north,
 then Los Angeles (\stat{nearLA}) and Denver (\stat{nearDen}). But only
 \stat{upwindShare}\% of them were upwind when they were seen. So a busy map
@@ -152,8 +152,8 @@ looks scarier than it is: most of those fires were not sending smoke our way.
 \centering
 \includegraphics[width=0.97\textwidth]{figures/fig1_fire_map.pdf}
 \caption{\textbf{Fire detections within 275\,km of each city,
-\stat{studyStart} to \stat{studyEnd}.} Orange triangles are fires that were
-upwind of the city when the satellite saw them, and grey dots are the rest.
+\stat{studyStart} to \stat{studyEnd}.} Dark orange triangles are fires that were
+upwind of the city when the satellite saw them, and light orange dots are the rest.
 This supports our point that counting fires is not enough: only
 \stat{upShareLA}\% (Los Angeles), \stat{upShareDen}\% (Denver) and
 \stat{upShareSea}\% (Seattle) of them could have sent smoke toward the city.}
@@ -182,7 +182,7 @@ decides which fires matter, and that each city has one main wind direction.}
 
 \textbf{Does the air get worse when fires are upwind?} In \figref{fig:daily}
 we gave each city its own panel with the daily average AQI, a band for the
-lowest and highest hour, and orange dots on days with upwind fires. The air
+lowest and highest hour, and dark orange dots on days with upwind fires. The air
 stayed Good or Moderate the whole time (highest hourly AQI \stat{maxLA} in
 Los Angeles, \stat{maxDen} in Denver, \stat{maxSea} in Seattle), so it was a
 mild fire period. In Los Angeles and Denver the dots show up on good and bad
@@ -193,7 +193,7 @@ for example 18--23 September and 6--15 October.
 \centering
 \includegraphics[width=\textwidth]{figures/fig3_daily_aqi.pdf}
 \caption{\textbf{Daily average US AQI for each city.} The shaded band goes
-from the day's lowest to highest hour. Orange dots are days with at least one
+from the day's lowest to highest hour. Dark orange dots are days with at least one
 upwind fire, and bigger dots mean more fires. This supports our finding that
 upwind fire days line up with worse air in Seattle, but not in Los Angeles or
 Denver.}
@@ -333,9 +333,11 @@ change.
 \section{Design Decisions}
 
 We tried to keep the same visual rules in all eight figures, so a reader
-only has to learn them once. Each city always has the same colour, taken from
-the Okabe--Ito palette because it works for most colour-blind readers, and
-red-orange always means an upwind fire. The numbers we compare are shown by
+only has to learn them once. Each city always has the same colour, the same one it has on
+our dashboard (Los Angeles blue, Denver red, Seattle purple), so the report and
+the website match. Every city is also named on its panel or axis, so colour is
+never the only cue. Dark orange always means an upwind fire, as on the
+dashboard map. The numbers we compare are shown by
 position or length, since people read those most accurately, and we only used
 colour for categories and for the one grid of numbers in \figref{fig:lag},
 where the scale is centred on zero.

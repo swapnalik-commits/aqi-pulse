@@ -27,9 +27,10 @@ CITY_COORDS = {
 CITY_ORDER = list(CITY_COORDS)
 
 # Okabe-Ito colours: readable for people with colour-vision deficiencies.
-CITY_COLOURS = {"Los Angeles": "#E69F00", "Denver": "#0072B2", "Seattle": "#009E73"}
-UPWIND_COLOUR = "#D55E00"
-OTHER_COLOUR = "#8C8C8C"
+# Same colours as the dashboard (js/extra-plots.js and js/fires.js), so the report matches the website.
+CITY_COLOURS = {"Los Angeles": "#1d4ed8", "Denver": "#be123c", "Seattle": "#6d28d9"}
+UPWIND_COLOUR = "#c2410c"
+OTHER_COLOUR = "#fdba74"
 
 # Official US EPA AQI category colours (used only as faint background bands).
 AQI_BANDS = [
