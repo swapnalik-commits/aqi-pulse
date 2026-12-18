@@ -154,3 +154,14 @@ vite.config.ts.timestamp-*
 
 # Brightspace zip built locally (do not commit)
 submission/
+
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+
+# Personal editor settings
+.vscode/

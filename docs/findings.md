@@ -2,6 +2,8 @@
 
 Answers to the three research questions from the project proposal.
 
+> **Note:** these are working notes from the live dashboard. The final report (`report/AQI_Pulse_Final_Report.pdf`) re-tests all three questions on the fixed 1 Sep – 15 Oct 2026 dataset with reproducible Python figures; where numbers differ, the report's numbers supersede these.
+
 ## Q1. Do nearby fires and wind move with air quality? (issue #9)
 
 ### Short answer

@@ -144,6 +144,9 @@ function heatCellsFromSeries(seriesMap, rangeKey) {
   return { rows, cells, width, unit, label: meta.grain };
 }
 
+// UTC offset (seconds) of each city, so the multi-city chart can align real times.
+const cityUtcOffsets = {};
+
 async function fetchCityAqiHourly(place, rangeKey) {
   const [lat, lon] = place.coords.split(",");
   const meta = RANGE_META[rangeKey];
@@ -167,6 +170,7 @@ async function fetchCityAqiHourly(place, rangeKey) {
   const data = await response.json();
   const nowSeconds = Date.now() / 1000;
   const offset = data.utc_offset_seconds;
+  cityUtcOffsets[place.name] = offset;
   return data.hourly.time
     .map((t, i) => ({ t, aqi: data.hourly.us_aqi[i] }))
     .filter(p => p.t <= nowSeconds && p.aqi !== null)
@@ -396,10 +400,21 @@ function drawMultiCityLine(selectedName) {
   const chartBox = document.querySelector("#aqi-chart");
   if (!chartBox || typeof d3 === "undefined") return false;
   const meta = RANGE_META[lineRange];
-  const series = PLACES.map(place => ({
-    place,
-    points: citySeries[place.name] || []
-  })).filter(row => row.points.length >= 2);
+  // Hourly points are stored on each city's own clock (Denver is 1 h ahead of
+  // LA and Seattle). For the shared hourly axis, move every city onto the
+  // selected city's clock so the same moment lines up vertically.
+  const refOffset = cityUtcOffsets[selectedName];
+  const alignHours = meta.grain === "hour" && Number.isFinite(refOffset);
+  const series = PLACES.map(place => {
+    const points = citySeries[place.name] || [];
+    const shiftMs = alignHours && Number.isFinite(cityUtcOffsets[place.name])
+      ? (cityUtcOffsets[place.name] - refOffset) * 1000
+      : 0;
+    return {
+      place,
+      points: shiftMs ? points.map(p => ({ ...p, time: new Date(p.time.getTime() - shiftMs) })) : points
+    };
+  }).filter(row => row.points.length >= 2);
   if (!series.length) return false;
 
   const width = Math.max(300, Math.round(chartBox.clientWidth || 720));
@@ -560,20 +575,22 @@ function drawAqiHeatmap() {
     setStatus(
       heatmapStatus,
       "ok",
-      RANGE_META[heatRange].label + " · warmest cell: " + hottest.city + " at " +
-        hottest.aqi + " US AQI. Click a cell to select that city on the map."
+      RANGE_META[heatRange].label + " · highest: " + hottest.city + " at " +
+        hottest.aqi + " US AQI. Darker = worse air. Click a cell to select that city on the map."
     );
   }
 
   const { width, height, margin } = plotSize(heatmapBox, 480, true);
   margin.left = 78;
-  margin.bottom = 40;
+  margin.bottom = 74;
   const innerW = width - margin.left - margin.right;
   const innerH = height - margin.top - margin.bottom;
   const x = d3.scaleBand().domain(d3.range(built.width)).range([0, innerW]).padding(0.05);
   const y = d3.scaleBand().domain(built.rows.map(r => r.place.name)).range([0, innerH]).padding(0.08);
-  const fill = d3.scaleSequential(d3.interpolateYlOrRd)
-    .domain([0, Math.max(100, d3.max(built.cells, d => d.aqi))]);
+  // Fixed 0–200 scale (Good to Unhealthy) so colours mean the same thing every
+  // time: Moderate air stays light orange and only truly bad air turns red.
+  const fillMax = Math.max(200, d3.max(built.cells, d => d.aqi));
+  const fill = d3.scaleSequential(d3.interpolateYlOrRd).domain([0, fillMax]);
 
   heatmapBox.replaceChildren();
   const svg = d3.select(heatmapBox)
@@ -628,7 +645,31 @@ function drawAqiHeatmap() {
     .attr("x", innerW / 2)
     .attr("y", innerH + 32)
     .attr("text-anchor", "middle")
-    .text(RANGE_META[heatRange].label + " →");
+    .text(built.unit + " ago (newest on the right)");
+
+  // Colour legend.
+  // Leave room on the right for the "US AQI" label so it is never clipped.
+  const labelRoom = 50;
+  const legendW = Math.max(80, Math.min(200, innerW - labelRoom));
+  const legendX = Math.max(0, (innerW - legendW - labelRoom) / 2);
+  const legendY = innerH + 46;
+  const gradId = "heat-gradient";
+  const defs = svg.append("defs").append("linearGradient").attr("id", gradId);
+  d3.range(0, 1.01, 0.1).forEach(t => {
+    defs.append("stop").attr("offset", (t * 100) + "%").attr("stop-color", fill(t * fillMax));
+  });
+  const legend = g.append("g").attr("transform", "translate(" + legendX + "," + legendY + ")");
+  legend.append("rect").attr("width", legendW).attr("height", 8).attr("fill", "url(#" + gradId + ")");
+  const legendScale = d3.scaleLinear().domain([0, fillMax]).range([0, legendW]);
+  legend.append("g")
+    .attr("class", "axis")
+    .attr("transform", "translate(0,8)")
+    .call(d3.axisBottom(legendScale).tickValues([0, 50, 100, 150, 200].filter(v => v <= fillMax)).tickSize(3));
+  legend.append("text")
+    .attr("class", "axis-title")
+    .attr("x", legendW + 6)
+    .attr("y", 8)
+    .text("US AQI");
 }
 
 function kernelDensity(values, bandwidth, samples) {
