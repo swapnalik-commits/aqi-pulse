@@ -8,7 +8,7 @@ Answers to the three research questions from the project proposal.
 
 ### Short answer
 
-**Sometimes, and only as a clue — not as proof.** When recent FIRMS detections sit roughly **upwind** of a place and the short-term AQI trend is **Worsening**, the dashboard picture matches the story people expect (smoke carried toward the city). The same pattern does **not** always hold: fires can appear with **Stable** air, wind can blow away from the detections, and AQI can worsen with **no** nearby hotspots on the map.
+**Sometimes, and only as a clue, not as proof.** When recent FIRMS detections sit roughly **upwind** of a place and the short-term AQI trend is **Worsening**, the dashboard picture matches the story people expect (smoke carried toward the city). The same pattern does **not** always hold: fires can appear with **Stable** air, wind can blow away from the detections, and AQI can worsen with **no** nearby hotspots on the map.
 
 ### How we checked it
 
@@ -36,7 +36,7 @@ These rows are patterns, not a rate. We did not log enough days to say how often
 
 Captured on **29 Oct 2026** with a real `MAP_KEY` (live FIRMS, not DEMO SAMPLE). These two views show why fires + wind alone do not prove that air quality is getting worse.
 
-#### Example 1 — Los Angeles: some fires upwind, but AQI Stable
+#### Example 1: Los Angeles, some fires upwind, but AQI Stable
 
 ![Los Angeles dashboard showing 9 nearby fires, wind toward SW, and Stable AQI](images/q1-los-angeles.png)
 
@@ -45,7 +45,7 @@ Captured on **29 Oct 2026** with a real `MAP_KEY` (live FIRMS, not DEMO SAMPLE).
 - US AQI **66** (Moderate), trend **Stable (0 AQI in the last 1 hour)**.
 - **Reading:** smoke *could* be carried toward the city, but the short-term label is not Worsening. Nearby fires are a clue, not proof.
 
-#### Example 2 — Seattle: many fires nearby, air still Good / Stable
+#### Example 2: Seattle, many fires nearby, air still Good / Stable
 
 ![Seattle dashboard showing 52 nearby fires, wind toward NW, and Stable AQI](images/q1-seattle.png)
 

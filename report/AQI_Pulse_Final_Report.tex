@@ -15,7 +15,7 @@
 \usepackage{lastpage}
 \usepackage[hidelinks]{hyperref}
 
-% Every number quoted below is written by python/generate_all_figures.py.
+% Numbers come from python/generate_all_figures.py
 \input{figures/stats.tex}
 
 \captionsetup{font=small,labelfont=bf,skip=4pt}
@@ -35,7 +35,7 @@
 
 \begin{document}
 
-% ===================== TITLE PAGE (not counted in the 8-page body) =====================
+% Title page (not counted in the 8 pages)
 \begin{titlepage}
 \centering
 \vspace*{1.1in}
@@ -69,7 +69,6 @@ Daniel Dominic & 202680822 \\
 
 \setcounter{page}{1}
 
-% ======================================================================
 \section{Introduction}
 
 Wildfire smoke can turn good air unhealthy in a few hours, and in western North
@@ -89,7 +88,6 @@ a saved snapshot of real data and eight figures to check what that live
 picture can and can't tell people. All figures and numbers here come from one
 Python script, \texttt{python/generate\_all\_figures.py}.
 
-% ======================================================================
 \section{Data}
 
 We didn't want the report to change every time the live data changed, so we
@@ -106,9 +104,9 @@ downloads it is \texttt{python/collect\_fixed\_data.py}. Table~\ref{tab:data} li
 \toprule
 Source and file & What each row contains & Rows \\
 \midrule
-NASA FIRMS, VIIRS NRT\newline\texttt{fire\_detections.csv} & Latitude, longitude and UTC time of a fire hotspot seen by satellite & \stat{fireRows} \\
-Open-Meteo Air Quality\newline\texttt{aqi\_hourly.csv} & Hourly US AQI (EPA scale) for each city & \stat{aqiRows} \\
-Open-Meteo Weather\newline\texttt{weather\_hourly.csv} & Hourly 10\,m wind speed (km/h) and direction & \stat{weatherRows} \\
+NASA FIRMS, VIIRS NRT~\cite{firms}\newline\texttt{fire\_detections.csv} & Latitude, longitude and UTC time of a fire hotspot seen by satellite & \stat{fireRows} \\
+Open-Meteo Air Quality~\cite{omaq}\newline\texttt{aqi\_hourly.csv} & Hourly US AQI (EPA scale~\cite{epa}) for each city & \stat{aqiRows} \\
+Open-Meteo Weather~\cite{omwx}\newline\texttt{weather\_hourly.csv} & Hourly 10\,m wind speed (km/h) and direction & \stat{weatherRows} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -128,7 +126,6 @@ hour it was seen, the wind was blowing from the fire toward the city (within
 45\textdegree). We use the wind at that hour, not today's wind, because a
 fire can only send smoke to a city if the wind was going that way at the time.
 
-% ======================================================================
 \section{Research Questions}
 
 These are the questions from our proposal:
@@ -141,7 +138,6 @@ direction and short-term changes in air quality?
 estimate of how the air is changing?
 \end{enumerate}
 
-% ======================================================================
 \section{RQ1: Fires, Wind and Air Quality}
 
 \textbf{Where were the fires?} For \figref{fig:map} we drew the coastline from
@@ -233,7 +229,6 @@ disappears where other things drive the AQI, like traffic, ozone and terrain
 So fire and wind information works best as \emph{context} next to the AQI,
 not as a way to predict it.
 
-% ======================================================================
 \section{RQ2: Can the Trend Be Labelled Reliably?}
 
 Our dashboard labels the air \emph{Worsening}, \emph{Stable} or
@@ -284,7 +279,6 @@ time, just under the \stat{RuleAStable}\% you get by always saying Stable.
 That's why the dashboard shows the actual change next to the label (for
 example ``+8 AQI in the last 1 hour'') and uses past tense.
 
-% ======================================================================
 \section{RQ3: The Timing of Satellite Fire Data}
 
 AQI comes every hour, but fire detections don't. For \figref{fig:hours} we
@@ -336,7 +330,6 @@ our dashboard asks FIRMS for five days of detections, fades older dots, shows
 how old each one is, and never says that a mapped fire caused the latest
 change.
 
-% ======================================================================
 \section{Design Decisions}
 
 We tried to keep the same visual rules in all eight figures, so a reader
@@ -358,7 +351,6 @@ kept the extras quiet: the EPA colour bands sit faintly behind the data, the
 gridlines are light, and every caption says what the figure shows and what it
 supports.
 
-% ======================================================================
 \section{Limitations}
 
 We only looked at 45 days in a mild fire season and three cities, so the
@@ -369,7 +361,6 @@ smoke plumes, and say nothing about fire size. And keeping only the newest
 sighting of a hotspot makes long fires look later than they were (see RQ3).
 Next time we would keep one detection per hotspot per day.
 
-% ======================================================================
 \section{Conclusions}
 
 \textbf{RQ1.} Fires and wind affect the air only where the geography and the
@@ -398,16 +389,16 @@ current wind, shows how old each detection is, and describes what is
 happening without claiming a cause. That gives people much more than one
 number, while staying honest about what the data can and can't show.
 
-\vspace{0.4em}
 {\small
-\textbf{References.}
-NASA FIRMS, \url{https://firms.modaps.eosdis.nasa.gov/};
-Open-Meteo Air Quality API, \url{https://open-meteo.com/en/docs/air-quality-api};
-Open-Meteo Historical Weather API, \url{https://open-meteo.com/en/docs/historical-weather-api};
-US EPA, \emph{Technical Assistance Document for the Reporting of Daily Air
-Quality -- the Air Quality Index}; world map (\texttt{countries.shp}) from
-the COMP 6934 course materials.
-We used Claude (Anthropic) for help with some parts of the plotting code.
+\renewcommand{\refname}{\normalsize References}
+\begin{thebibliography}{4}\raggedright\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{firms} NASA, \emph{FIRMS: Fire Information for Resource Management System}, VIIRS near real-time data.\newline \url{https://firms.modaps.eosdis.nasa.gov/}
+\bibitem{omaq} Open-Meteo, \emph{Air Quality API}. \url{https://open-meteo.com/en/docs/air-quality-api}
+\bibitem{omwx} Open-Meteo, \emph{Historical Weather API}. \url{https://open-meteo.com/en/docs/historical-weather-api}
+\bibitem{epa} US EPA, \emph{Technical Assistance Document for the Reporting of Daily Air Quality -- the Air Quality Index (AQI)}.
+\end{thebibliography}
+\vspace{-0.6em}
+\noindent World map (\texttt{countries.shp}) from the COMP 6934 course materials. We used Claude (Anthropic) for help with plotting.
 \par}
 
 \end{document}

@@ -5,12 +5,12 @@ COMP 6934 – Introduction to Data Visualization, Memorial University of Newfoun
 
 ![AQI Pulse dashboard](docs/images/dashboard.png)
 
-Most air-quality apps show one number. AQI Pulse adds the context behind it: is the air getting better or worse, are there fires nearby, and is the wind carrying their smoke toward the city? The project has two parts:
+Most air-quality apps only show one number. We wanted to add the context behind it: is the air getting better or worse, are there fires nearby, and is the wind blowing their smoke toward the city? The project has two parts:
 
-- **An interactive dashboard** that shows the live picture for Los Angeles, Denver or Seattle.
-- **A final report** that uses a fixed snapshot of real data and eight Python figures to test what that live picture can and can't tell people.
+- **An interactive dashboard** that shows what is happening right now in Los Angeles, Denver or Seattle.
+- **A final report** where we use a saved snapshot of real data and eight Python figures to check what the dashboard can and can't tell people.
 
-📄 **[Read the final report (PDF)](report/AQI_Pulse_Final_Report.pdf)**
+**[Read the final report (PDF)](report/AQI_Pulse_Final_Report.pdf)**
 
 ## What we found
 
@@ -124,7 +124,7 @@ aqi-pulse/
 ├── data/                      Fixed dataset used by the report
 ├── report/                    LaTeX report, PDF and generated figures
 ├── tests/                     Dashboard tests
-└── docs/                      Working notes and design notes
+└── docs/                      Project proposal, design notes and working notes
 ```
 
 ## Tests
@@ -138,7 +138,7 @@ node --test                        # dashboard logic (20 tests, needs Node.js 18
 
 Kriti Subedi (202583086) · Swapnali Subhash Kudale (202583270) · Daniel Dominic (202680822)
 
-We used Claude (Anthropic) for help with some parts of the plotting.
+We used Claude (Anthropic) for help with plotting.
 
 ## License
 
