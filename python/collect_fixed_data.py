@@ -21,12 +21,19 @@ from io import StringIO
 import json
 import math
 import os
+import ssl
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 import pandas as pd
 
 from common import CITY_COORDS, DATA_DIR, haversine_km
+
+try:  # certifi avoids "CERTIFICATE_VERIFY_FAILED" on python.org builds of Python
+    import certifi
+    SSL_CONTEXT = ssl.create_default_context(cafile=certifi.where())
+except ImportError:
+    SSL_CONTEXT = ssl.create_default_context()
 
 
 FIRMS_SOURCES = ("VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT")
@@ -38,7 +45,7 @@ DEDUPE_KM = 1.5
 def fetch_json(base_url: str, params: dict[str, str]) -> dict:
     url = base_url + "?" + urlencode(params)
     request = Request(url, headers={"User-Agent": "AQI-Pulse-COMP6934/1.0"})
-    with urlopen(request, timeout=30) as response:
+    with urlopen(request, timeout=30, context=SSL_CONTEXT) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
@@ -114,7 +121,7 @@ def firms_url(map_key: str, source: str, bounds: str, days: int, start: date) ->
 
 def fetch_firms_chunk(map_key: str, source: str, bounds: str, days: int, start: date) -> list[dict]:
     request = Request(firms_url(map_key, source, bounds, days, start), headers={"User-Agent": "AQI-Pulse-COMP6934/1.0"})
-    with urlopen(request, timeout=30) as response:
+    with urlopen(request, timeout=30, context=SSL_CONTEXT) as response:
         text = response.read().decode("utf-8-sig")
 
     if text.startswith("Invalid MAP_KEY"):

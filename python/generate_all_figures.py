@@ -138,6 +138,16 @@ def permutation_p_value(values: np.ndarray, flags: np.ndarray, rng: np.random.Ge
     return (hits + 1) / (PERMUTATIONS + 1)
 
 
+def spearman(a, b) -> float:
+    """Spearman rank correlation using only pandas (no SciPy needed).
+
+    Rows where either value is missing are dropped first, then both columns are
+    ranked and the ordinary (Pearson) correlation of the ranks is returned.
+    """
+    pair = pd.concat([pd.Series(a).reset_index(drop=True), pd.Series(b).reset_index(drop=True)], axis=1).dropna()
+    return pair.iloc[:, 0].rank().corr(pair.iloc[:, 1].rank())
+
+
 def city_key(city: str) -> str:
     return {"Los Angeles": "LA", "Denver": "Den", "Seattle": "Sea"}[city]
 
@@ -204,6 +214,13 @@ def plot_wind_rose(weather: pd.DataFrame) -> None:
     colours = ["#C6DBEF", "#6BAED6", "#2171B5", "#08306B"]
 
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.75), subplot_kw={"projection": "polar"})
+    # One shared radial scale, so equal petal lengths mean equal shares in every city.
+    shared_max = 0.0
+    for city in CITY_ORDER:
+        direction = weather.loc[weather["city"] == city, "wind_direction_deg"].to_numpy() % 360
+        sector = (((direction + 22.5) % 360) // 45).astype(int)
+        shared_max = max(shared_max, np.bincount(sector, minlength=8).max() / len(sector) * 100)
+    shared_max = np.ceil(shared_max / 10) * 10
     for ax, city in zip(axes, CITY_ORDER):
         rows = weather[weather["city"] == city]
         direction = rows["wind_direction_deg"].to_numpy() % 360
@@ -218,9 +235,10 @@ def plot_wind_rose(weather: pd.DataFrame) -> None:
         ax.set_theta_zero_location("N")
         ax.set_theta_direction(-1)
         ax.set_xticks(np.radians(sectors), labels, fontsize=7.5)
-        ax.set_yticks([10, 20, 30])
-        ax.set_yticklabels(["10%", "20%", "30%"], fontsize=6.5, color="#666666")
-        ax.set_ylim(0, max(32, bottom.max() * 1.05))
+        ticks = list(range(10, int(shared_max) + 1, 10))
+        ax.set_yticks(ticks)
+        ax.set_yticklabels([f"{v}%" for v in ticks], fontsize=6.5, color="#666666")
+        ax.set_ylim(0, shared_max)
         ax.set_rlabel_position(157.5)
         ax.set_title(city, color=CITY_COLOURS[city], pad=12)
 
@@ -284,7 +302,7 @@ def plot_fire_vs_aqi(daily: pd.DataFrame) -> None:
         ax.scatter(x + jitter, y, s=18, color=CITY_COLOURS[city], alpha=0.75, edgecolor="white", linewidth=0.4)
 
         flags = x > 0
-        rho = pd.Series(x).corr(pd.Series(y), method="spearman")
+        rho = spearman(x, y)
         p = permutation_p_value(rows["mean"].to_numpy(), flags, rng)
         mean_fire, mean_none = rows.loc[flags, "mean"].mean(), rows.loc[~flags, "mean"].mean()
         ax.hlines([y[~flags].mean()], -0.4, 0.4, color="black", lw=1.6)
@@ -464,7 +482,7 @@ def plot_lag_heatmap(daily: pd.DataFrame) -> None:
     for i, city in enumerate(CITY_ORDER):
         rows = daily[daily["city"] == city].set_index("date").sort_index()
         for j, lag in enumerate(LAGS):
-            matrix[i, j] = rows["upwind_fires"].corr(rows["mean"].shift(-lag), method="spearman")
+            matrix[i, j] = spearman(rows["upwind_fires"], rows["mean"].shift(-lag))
 
     fig, ax = plt.subplots(figsize=(7.2, 2.25))
     image = ax.imshow(matrix, cmap="RdBu_r", vmin=-0.5, vmax=0.5, aspect="auto")
@@ -502,8 +520,8 @@ def dataset_stats(aqi: pd.DataFrame, weather: pd.DataFrame, fires: pd.DataFrame,
     stat("upwindRows", int(near["upwind"].sum()))
     stat("upwindShare", 100 * near["upwind"].mean(), "{:.0f}")
     start, end = aqi["time_utc"].min(), aqi["time_utc"].max()
-    stat("studyStart", start.strftime("%-d %B %Y"))
-    stat("studyEnd", end.strftime("%-d %B %Y"))
+    stat("studyStart", f"{start.day} {start:%B %Y}")
+    stat("studyEnd", f"{end.day} {end:%B %Y}")
     stat("studyDays", (end.normalize() - start.normalize()).days + 1)
     stat("hoursPerCity", len(aqi) // len(CITY_ORDER), "{:,}")
     for city in CITY_ORDER:

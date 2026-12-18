@@ -723,3 +723,15 @@ main {
     transition: none;
   }
 }
+
+/* Map legend: upwind wedge swatch (same colour and opacity as the map layer) */
+.legend-wedge {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: middle;
+  background: rgba(194, 65, 12, 0.14);
+  border: 1px solid rgba(194, 65, 12, 0.45);
+  clip-path: polygon(0 100%, 50% 0, 100% 100%);
+}

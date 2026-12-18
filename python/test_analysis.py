@@ -62,5 +62,23 @@ class MapReaderTests(unittest.TestCase):
             self.assertTrue((np.abs(ring[:, 1]) <= 90.0001).all())
 
 
+class SpearmanTests(unittest.TestCase):
+    """Check our pandas-only Spearman against values computed with SciPy."""
+
+    def test_matches_scipy_with_ties(self):
+        from generate_all_figures import spearman
+        # SciPy's spearmanr gives 0.8207826816681233 for these lists (note the tie at 7).
+        self.assertAlmostEqual(spearman([1, 2, 3, 4, 5], [5, 6, 7, 8, 7]), 0.8207826816681233, places=10)
+
+    def test_perfect_rank_agreement(self):
+        from generate_all_figures import spearman
+        self.assertAlmostEqual(spearman([3, 1, 2, 5, 4], [30, 10, 20, 50, 40]), 1.0, places=10)
+
+    def test_missing_values_are_dropped_in_pairs(self):
+        from generate_all_figures import spearman
+        # The NaN pair is removed first, leaving a perfect monotone relationship.
+        self.assertAlmostEqual(spearman([1, 2, 3, 4, float("nan")], [2, 4, 6, 9, 1]), 1.0, places=10)
+
+
 if __name__ == "__main__":
     unittest.main()

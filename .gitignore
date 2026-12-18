@@ -162,3 +162,6 @@ report/*.out
 report/*.fls
 report/*.fdb_latexmk
 report/*.synctex.gz
+
+# Personal editor settings
+.vscode/
