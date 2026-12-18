@@ -1,14 +1,14 @@
-"""Generate every figure and every number used in the AQI Pulse final report.
+"""Makes all 8 figures and all the numbers used in our final report.
 
-Run from the project root:
+Run it from the project folder:
 
     python3 python/generate_all_figures.py
 
-Inputs  : the fixed CSV snapshot in data/ (no live API calls, no demo fires).
-Outputs : report/figures/fig1 ... fig8 (PDF for LaTeX, PNG for previews)
-          report/figures/stats.tex  (numbers quoted in the report text)
+It only reads the saved CSV files in data/, so it needs no internet.
+It writes fig1 to fig8 (PDF for LaTeX, PNG for previews) and stats.tex
+(the numbers used in the report text) into report/figures/.
 
-Research questions (from the project proposal):
+Our research questions (from the proposal):
   RQ1  Is there a relationship between nearby fire activity, wind direction
        and short-term changes in air quality?
   RQ2  Can the AQI be reliably labelled Worsening / Stable / Improving?

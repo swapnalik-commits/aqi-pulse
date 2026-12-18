@@ -395,7 +395,7 @@ function bindRangeControls() {
   }
 }
 
-// Plot 2 — multi-city line chart.
+// Plot 2: multi-city line chart.
 function drawMultiCityLine(selectedName) {
   const chartBox = document.querySelector("#aqi-chart");
   if (!chartBox || typeof d3 === "undefined") return false;
