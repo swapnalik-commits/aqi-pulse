@@ -2,7 +2,7 @@
 //   up by more than the threshold   -> Worsening
 //   down by more than the threshold -> Improving
 //   otherwise                       -> Stable
-// Used by both the page and docs/backtest.js, so change the rule only here.
+// Used by the page and the tests, so change the rule only here.
 
 const TREND_RULE = {
   hours: 1,     // how far back to compare (1 hour tested best, see docs/findings.md)

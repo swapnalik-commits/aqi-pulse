@@ -103,7 +103,7 @@ For each place on the page, we downloaded 92 days of hourly US AQI from Open-Met
 2. we looked at the AQI 3 hours later and applied the same rule to that change;
 3. we counted the label as **"same next"** if both labels matched. We also used a looser test, **"direction held"**: after Worsening the AQI did not drop, after Improving it did not rise, after Stable it stayed within 10 points.
 
-Anyone can repeat this with `node docs/backtest.js` (Node 18 or newer). It uses the exact same rule file as the page. The numbers will shift a little as the 92-day window moves.
+These were early notes. The final, repeatable version of this check is Figure 6 in the report, made by `python/generate_all_figures.py` from the saved data.
 
 ### Results
 

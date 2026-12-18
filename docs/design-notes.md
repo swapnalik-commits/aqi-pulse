@@ -33,7 +33,7 @@ The proposal points out that most tools show "a single AQI number with no real c
 
 ## The trend rule
 
-`js/trend.js`: compare the latest AQI with the value 1 hour earlier. A rise of more than 5 points is **Worsening**, a fall of more than 5 is **Improving**, anything else is **Stable**. The rule lives in one file that the page and the reliability test (`docs/backtest.js`) both use, so they can never disagree.
+`js/trend.js`: compare the latest AQI with the value 1 hour earlier. A rise of more than 5 points is **Worsening**, a fall of more than 5 is **Improving**, anything else is **Stable**. The rule lives in one file, so the page and the tests always use the same rule.
 
 We started with 3 hours / 10 points. `findings.md` (Q2) tested that rule and 11 other versions, and 1 hour / 5 points worked best, so we switched (issue #17).
 
@@ -49,5 +49,5 @@ The fire layer is a different clock from the 1-hour trend (see `findings.md`, Q3
 ## Testing
 
 - `node --test` runs the trend rule, the fire dedupe and upwind math, and the story lines (`tests/`).
-- `node docs/backtest.js` re-runs the reliability check on live data.
+- `python3 python/generate_all_figures.py` re-runs the trend-rule check on the saved data (Figure 6 in the report).
 - Checked in a browser: all three places, a failed request, a request that never answers (gives up after 10 seconds), switching places quickly, and a phone-sized screen.
